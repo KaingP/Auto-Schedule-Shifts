@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Phân Ca & Quản Trị Nhân Sự F&B | Hùng Vương Concert</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for beautiful charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark-theme">
+    <!-- Main App Container -->
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-box">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>HÙNG VƯƠNG HR</h2>
+                    <span>Project F&B Scheduler</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="tab-schedule">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Lịch Trực Tuần</span>
+                </button>
+                <button class="nav-item" data-tab="tab-optimizer">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Tinh Chỉnh & Tối Ưu</span>
+                </button>
+                <button class="nav-item" data-tab="tab-analytics">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Thống Kê & Phân Tích</span>
+                </button>
+                <button class="nav-item" data-tab="tab-audit">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Kiểm Tra Tính Hợp Lệ</span>
+                </button>
+                <button class="nav-item" data-tab="tab-contingency">
+                    <i class="fa-solid fa-user-clock"></i>
+                    <span>Xử Lý Ca Vắng & Backup</span>
+                </button>
+                <button class="nav-item" data-tab="tab-protocols">
+                    <i class="fa-solid fa-book-bookmark"></i>
+                    <span>Quy Trình HR & Rủi Ro</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="export-card">
+                    <div class="export-icon"><i class="fa-solid fa-file-excel"></i></div>
+                    <div class="export-info">
+                        <h4>Xuất File Excel</h4>
+                        <p>Đầy đủ 6 Sheet chuẩn HR</p>
+                    </div>
+                </div>
+                <a href="/api/schedule/export" class="btn-export" id="btnExportExcel">
+                    <i class="fa-solid fa-download"></i> Tải Báo Cáo Excel
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Navigation Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1 id="pageTitle">Lịch Trực Toàn Bộ Các Ngày Trong Tuần</h1>
+                    <p class="subtitle">Dự án Gây Quỹ F&B | THPT Chuyên Hùng Vương</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="status-badge pulse">
+                        <span class="dot green"></span>
+                        <span>OR-Tools: Tối Ưu 100%</span>
+                    </div>
+                    <button class="btn-quick-run" id="btnQuickOptimize">
+                        <i class="fa-solid fa-bolt"></i> Chạy Lại Tối Ưu
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB 1: LỊCH TRỰC TUẦN -->
+            <section id="tab-schedule" class="tab-content active">
+                <!-- Filter bar -->
+                <div class="glass-card filter-bar">
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-filter"></i> Kênh trực:</label>
+                        <div class="btn-group" id="channelFilter">
+                            <button class="filter-btn active" data-filter="all">Tất Cả</button>
+                            <button class="filter-btn" data-filter="Phong">Phòng Thanh Niên</button>
+                            <button class="filter-btn" data-filter="Ngoai">Điểm Bán Ngoài</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <label><i class="fa-solid fa-calendar"></i> Thứ trong tuần:</label>
+                        <select id="dayFilter" class="custom-select">
+                            <option value="all">Tất Cả Các Ngày (T2 - CN)</option>
+                            <option value="Thứ 2">Thứ 2</option>
+                            <option value="Thứ 3">Thứ 3</option>
+                            <option value="Thứ 4">Thứ 4</option>
+                            <option value="Thứ 5">Thứ 5</option>
+                            <option value="Thứ 6">Thứ 6</option>
+                            <option value="Thứ 7">Thứ 7</option>
+                            <option value="Chủ Nhật">Chủ Nhật</option>
+                        </select>
+                    </div>
+
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="memberSearchInput" placeholder="Tìm tên thành viên, SĐT, Ban...">
+                    </div>
+                </div>
+
+                <!-- Schedule Grid Container -->
+                <div class="schedule-container" id="scheduleGrid">
+                    <div class="loading-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i> Đang tải dữ liệu lịch trực...</div>
+                </div>
+            </section>
+
+            <!-- TAB 2: TINH CHỈNH & TỐI ƯU HÓA -->
+            <section id="tab-optimizer" class="tab-content">
+                <div class="grid-2-col">
+                    <!-- Config Form -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-sliders"></i> Tham Số Tối Ưu Hóa Nhân Sự</h3>
+                            <p>Tùy biến các quy tắc phân công theo đặc thù nhân sự học sinh/sinh viên</p>
+                        </div>
+                        <form id="optimizerForm" class="config-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Số ca tối thiểu / người / tuần</label>
+                                    <input type="number" id="cfgMinShifts" value="1" min="1" max="10" class="custom-input">
+                                    <small>Đảm bảo mọi thành viên đều được tham gia đóng góp</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Số ca tối đa / người / tuần</label>
+                                    <input type="number" id="cfgMaxShifts" value="4" min="1" max="10" class="custom-input">
+                                    <small>Tránh quá tải và cân bằng việc học tập</small>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Giới hạn ca tối đa / ngày</label>
+                                    <input type="number" id="cfgMaxDaily" value="2" min="1" max="3" class="custom-input">
+                                    <small>Tối đa 2 ca/ngày (4 giờ trực) để giữ thể lực</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Kích hoạt các kênh bán hàng</label>
+                                    <div class="checkbox-group">
+                                        <label class="custom-checkbox">
+                                            <input type="checkbox" id="chkPhong" checked>
+                                            <span class="checkmark"></span>
+                                            Phòng Thanh Niên (Ca trong)
+                                        </label>
+                                        <label class="custom-checkbox">
+                                            <input type="checkbox" id="chkNgoai" checked>
+                                            <span class="checkmark"></span>
+                                            Điểm Bán Ngoài (Ca ngoài)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="action-row">
+                                <button type="submit" class="btn-primary" id="btnRunOptimizer">
+                                    <i class="fa-solid fa-play"></i> Thực Thi Thuật Toán Phân Ca Tối Ưu (Google OR-Tools)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Custom Shift Demand Adjuster -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-users-gear"></i> Tinh Chỉnh Định Mức Ca Trực</h3>
+                            <p>Tăng/giảm số lượng người trực cho từng ca cụ thể</p>
+                        </div>
+                        <div class="shift-demand-list" id="shiftDemandList">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: THỐNG KÊ & PHÂN TÍCH -->
+            <section id="tab-analytics" class="tab-content">
+                <!-- KPI Cards -->
+                <div class="kpi-grid" id="kpiGrid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
+                        <div class="kpi-data">
+                            <h3 id="kpiTotalMembers">50</h3>
+                            <p>Tổng Nhân Sự Tham Gia</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon green"><i class="fa-solid fa-clock"></i></div>
+                        <div class="kpi-data">
+                            <h3 id="kpiTotalShifts">70</h3>
+                            <p>Tổng Ca Hoạt Động</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon purple"><i class="fa-solid fa-scale-balanced"></i></div>
+                        <div class="kpi-data">
+                            <h3 id="kpiAvgShifts">3.2</h3>
+                            <p>Ca Trung Bình / Người</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon amber"><i class="fa-solid fa-shield-check"></i></div>
+                        <div class="kpi-data">
+                            <h3 id="kpiFairness">96.5%</h3>
+                            <p>Chỉ Số Công Bằng HR</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="charts-row">
+                    <div class="glass-card chart-container">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-column"></i> Phân Bổ Ca Theo Ban Chuyên Môn</h3>
+                        </div>
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                    <div class="glass-card chart-container">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> Cơ Cấu Nhân Sự Theo Đối Tượng</h3>
+                        </div>
+                        <canvas id="jobChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Member Table -->
+                <div class="glass-card table-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-address-book"></i> Bảng Tổng Hợp Công Việc Của 50 Thành Viên</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="memberTable">
+                            <thead>
+                                <tr>
+                                    <th>Mã TV</th>
+                                    <th>Họ Và Tên</th>
+                                    <th>Ban</th>
+                                    <th>Đối Tượng</th>
+                                    <th>SĐT</th>
+                                    <th>Đội Ứng Biến</th>
+                                    <th>Tổng Ca</th>
+                                    <th>Tổng Giờ</th>
+                                    <th>Ca Trong</th>
+                                    <th>Ca Ngoài</th>
+                                    <th>Thỏa Cam Kết</th>
+                                </tr>
+                            </thead>
+                            <tbody id="memberTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: KIỂM TRA TÍNH HỢP LỆ (AUDIT) -->
+            <section id="tab-audit" class="tab-content">
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-clipboard-check"></i> Báo Cáo Thẩm Định & Tuân Thủ Quy Chuẩn Nhân Sự</h3>
+                        <p>Kiểm tra tự động các ràng buộc Hard Constraints & Soft Constraints</p>
+                    </div>
+
+                    <div class="audit-summary-banner pass" id="auditBanner">
+                        <div class="banner-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="banner-text">
+                            <h4>HỆ THỐNG ĐẠT CHUẨN 100% (TẤT CẢ RÀNG BUỘC ĐÃ ĐƯỢC THỎA MÃN)</h4>
+                            <p>Không phát hiện bất kỳ xung đột trùng ca, không vi phạm lịch rảnh và không có phòng trống.</p>
+                        </div>
+                    </div>
+
+                    <div class="audit-checklist-grid" id="auditChecklistGrid">
+                        <!-- Check cards populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: QUẢN LÝ CA VẮNG & ĐỘI ỨNG BIẾN -->
+            <section id="tab-contingency" class="tab-content">
+                <div class="grid-2-col">
+                    <!-- Live Attendance Simulator -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-user-check"></i> Điểm Danh & Xử Lý Trạng Thái Ca Trực</h3>
+                            <p>Quy trình giám sát có mặt, đi trễ, xin nghỉ & vắng đột xuất</p>
+                        </div>
+                        <div class="status-handling-box">
+                            <div class="status-pill status-present">
+                                <i class="fa-solid fa-check"></i> Có Mặt Đúng Giờ (QR/Ký tên)
+                            </div>
+                            <div class="status-pill status-late">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Đi Trễ (&lt;15p nhắc nhở; &gt;15p lập biên bản)
+                            </div>
+                            <div class="status-pill status-leave">
+                                <i class="fa-solid fa-calendar-xmark"></i> Xin Nghỉ Trước (&gt;24h đổi ca)
+                            </div>
+                            <div class="status-pill status-emergency">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Vắng Đột Xuất (Gọi Đội ứng biến trong 15p)
+                            </div>
+                        </div>
+
+                        <!-- Manual swap / replacement tool -->
+                        <div class="swap-tool">
+                            <h4><i class="fa-solid fa-arrows-rotate"></i> Hoán Đổi / Bố Trí Nhân Sự Thay Thế</h4>
+                            <div class="form-group">
+                                <label>Chọn ca cần thay thế:</label>
+                                <select id="swapShiftSelect" class="custom-select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Chọn nhân sự dự phòng:</label>
+                                <select id="swapMemberSelect" class="custom-select"></select>
+                            </div>
+                            <button class="btn-primary" id="btnValidateSwap">
+                                <i class="fa-solid fa-shield-check"></i> Kiểm Tra Lịch Rảnh & Phê Duyệt Thay Ca
+                            </button>
+                            <div id="swapResultMsg" class="swap-msg"></div>
+                        </div>
+                    </div>
+
+                    <!-- Contingency Matrix List -->
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-headset"></i> Ma Trận Nhân Sự Dự Phòng Sẵn Sàng Ứng Biến</h3>
+                            <p>Danh sách thành viên rảnh kèm số điện thoại để liên hệ tức thì</p>
+                        </div>
+                        <div class="contingency-list" id="contingencyList">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: QUY TRÌNH HR & RỦI RO (NHIỆM VỤ 2) -->
+            <section id="tab-protocols" class="tab-content">
+                <div class="glass-card">
+                    <div class="protocols-nav" id="protocolsNav">
+                        <button class="p-nav-btn active" data-sec="sec-1">1. Thu Thập Lịch Rảnh</button>
+                        <button class="p-nav-btn" data-sec="sec-2">2. Lịch Trực Tuần</button>
+                        <button class="p-nav-btn" data-sec="sec-3">3. Quản Lý & Giám Sát</button>
+                        <button class="p-nav-btn" data-sec="sec-4">4. Phân Bổ Điểm Ngoài</button>
+                        <button class="p-nav-btn" data-sec="sec-5">5. Dự Trù Rủi Ro Vận Hành</button>
+                    </div>
+
+                    <div class="protocol-body" id="protocolBody">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals & Scripts -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
