@@ -8,8 +8,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Chart.js for beautiful charts -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/css/style.css">
@@ -38,9 +36,13 @@
                     <i class="fa-solid fa-sliders"></i>
                     <span>Tinh Chỉnh & Tối Ưu</span>
                 </button>
+                <button class="nav-item" data-tab="tab-ca-ngoai">
+                    <i class="fa-solid fa-store"></i>
+                    <span>Ca Bán Ngoài</span>
+                </button>
                 <button class="nav-item" data-tab="tab-analytics">
                     <i class="fa-solid fa-chart-pie"></i>
-                    <span>Thống Kê & Phân Tích</span>
+                    <span>Thống Kê & Heatmap</span>
                 </button>
                 <button class="nav-item" data-tab="tab-audit">
                     <i class="fa-solid fa-shield-halved"></i>
@@ -64,9 +66,14 @@
                         <p>Đầy đủ 6 Sheet chuẩn HR</p>
                     </div>
                 </div>
-                <a href="/api/schedule/export" class="btn-export" id="btnExportExcel">
-                    <i class="fa-solid fa-download"></i> Tải Báo Cáo Excel
-                </a>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <a href="/api/schedule/export" class="btn-export" id="btnExportExcel">
+                        <i class="fa-solid fa-download"></i> Tải Báo Cáo Excel
+                    </a>
+                    <button class="btn-preview" id="btnOpenPreviewModal">
+                        <i class="fa-solid fa-eye"></i> Xem Trước Preview
+                    </button>
+                </div>
             </div>
         </aside>
 
@@ -79,12 +86,11 @@
                     <p class="subtitle">Dự án Gây Quỹ F&B | THPT Chuyên Hùng Vương</p>
                 </div>
                 <div class="topbar-right">
-                    <div class="status-badge pulse">
-                        <span class="dot green"></span>
-                        <span>OR-Tools: Tối Ưu 100%</span>
-                    </div>
+                    <button class="btn-upload-trigger" id="btnOpenUploadModal">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Nạp Dữ Liệu / Google Sheet
+                    </button>
                     <button class="btn-quick-run" id="btnQuickOptimize">
-                        <i class="fa-solid fa-bolt"></i> Chạy Lại Tối Ưu
+                        <i class="fa-solid fa-bolt"></i> Chạy Tối Ưu Hóa (OR-Tools)
                     </button>
                 </div>
             </header>
@@ -130,72 +136,183 @@
 
             <!-- TAB 2: TINH CHỈNH & TỐI ƯU HÓA -->
             <section id="tab-optimizer" class="tab-content">
-                <div class="grid-2-col">
-                    <!-- Config Form -->
-                    <div class="glass-card">
-                        <div class="card-header">
-                            <h3><i class="fa-solid fa-sliders"></i> Tham Số Tối Ưu Hóa Nhân Sự</h3>
-                            <p>Tùy biến các quy tắc phân công theo đặc thù nhân sự học sinh/sinh viên</p>
+                <div class="glass-card max-width-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-sliders"></i> Tinh Chỉnh Tham Số Phân Công & Tối Ưu Hóa Nhân Sự</h3>
+                        <p>Cấu hình định mức nhân sự trực chính và nhân sự dự phòng cho các ca trực</p>
+                    </div>
+                    <form id="optimizerForm" class="config-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-user-check"></i> Số lượng nhân sự trực chính tại phòng / ca</label>
+                                <input type="number" id="cfgPhongChinh" value="3" min="1" max="8" class="custom-input">
+                                <small>Định mức nhân sự có mặt trực tiếp tại Phòng Thanh Niên</small>
+                            </div>
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-user-clock"></i> Số lượng nhân sự dự phòng tại phòng / ca</label>
+                                <input type="number" id="cfgPhongDP" value="1" min="0" max="4" class="custom-input">
+                                <small>Nhân sự standby sẵn sàng hỗ trợ khi đông khách hoặc thay thế vắng</small>
+                            </div>
                         </div>
-                        <form id="optimizerForm" class="config-form">
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Số ca tối thiểu / người / tuần</label>
-                                    <input type="number" id="cfgMinShifts" value="1" min="1" max="10" class="custom-input">
-                                    <small>Đảm bảo mọi thành viên đều được tham gia đóng góp</small>
-                                </div>
-                                <div class="form-group">
-                                    <label>Số ca tối đa / người / tuần</label>
-                                    <input type="number" id="cfgMaxShifts" value="4" min="1" max="10" class="custom-input">
-                                    <small>Tránh quá tải và cân bằng việc học tập</small>
-                                </div>
-                            </div>
 
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Giới hạn ca tối đa / ngày</label>
-                                    <input type="number" id="cfgMaxDaily" value="2" min="1" max="3" class="custom-input">
-                                    <small>Tối đa 2 ca/ngày (4 giờ trực) để giữ thể lực</small>
-                                </div>
-                                <div class="form-group">
-                                    <label>Kích hoạt các kênh bán hàng</label>
-                                    <div class="checkbox-group">
-                                        <label class="custom-checkbox">
-                                            <input type="checkbox" id="chkPhong" checked>
-                                            <span class="checkmark"></span>
-                                            Phòng Thanh Niên (Ca trong)
-                                        </label>
-                                        <label class="custom-checkbox">
-                                            <input type="checkbox" id="chkNgoai" checked>
-                                            <span class="checkmark"></span>
-                                            Điểm Bán Ngoài (Ca ngoài)
-                                        </label>
-                                    </div>
-                                </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-chart-line"></i> Số ca tối thiểu / người / tuần</label>
+                                <input type="number" id="cfgMinShifts" value="1" min="1" max="10" class="custom-input">
+                                <small>Đảm bảo mọi thành viên đều được tham gia đóng góp</small>
                             </div>
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-battery-half"></i> Số ca tối đa / người / tuần</label>
+                                <input type="number" id="cfgMaxShifts" value="4" min="1" max="10" class="custom-input">
+                                <small>Tránh quá tải và cân bằng việc học tập của học sinh/sinh viên</small>
+                            </div>
+                        </div>
 
-                            <div class="action-row">
-                                <button type="submit" class="btn-primary" id="btnRunOptimizer">
-                                    <i class="fa-solid fa-play"></i> Thực Thi Thuật Toán Phân Ca Tối Ưu (Google OR-Tools)
-                                </button>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-sun"></i> Giới hạn ca tối đa / ngày</label>
+                                <input type="number" id="cfgMaxDaily" value="2" min="1" max="3" class="custom-input">
+                                <small>Tối đa 2 ca/ngày (4 giờ trực) để giữ thể lực</small>
                             </div>
-                        </form>
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-toggle-on"></i> Phân bổ ca bán ngoài</label>
+                                <div class="checkbox-group">
+                                    <label class="custom-checkbox">
+                                        <input type="checkbox" id="chkEnableNgoai" checked>
+                                        <span class="checkmark"></span>
+                                        Kích hoạt đồng thời phân bổ Điểm Bán Ngoài
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="action-row" style="margin-top:10px;">
+                            <button type="submit" class="btn-primary" id="btnRunOptimizer">
+                                <i class="fa-solid fa-play"></i> Thực Thi Thuật Toán Phân Ca Tối Ưu (Google OR-Tools CP-SAT)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 3: CA BÁN NGOÀI (Theo giao diện mẫu ảnh) -->
+            <section id="tab-ca-ngoai" class="tab-content">
+                <div class="outside-shifts-wrapper">
+                    <!-- Toggle Checkbox -->
+                    <div class="outside-toggle-card">
+                        <label class="custom-checkbox main-toggle">
+                            <input type="checkbox" id="chkMasterNgoai" checked>
+                            <span class="checkmark"></span>
+                            <strong>Kích hoạt phân công ca trực ngoài (Bỏ tick để chỉ xếp ca phòng)</strong>
+                        </label>
                     </div>
 
-                    <!-- Custom Shift Demand Adjuster -->
-                    <div class="glass-card">
-                        <div class="card-header">
-                            <h3><i class="fa-solid fa-users-gear"></i> Tinh Chỉnh Định Mức Ca Trực</h3>
-                            <p>Tăng/giảm số lượng người trực cho từng ca cụ thể</p>
+                    <div class="grid-2-col outside-grid">
+                        <!-- Left Panel: Thêm Ca Ngoài -->
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <h3>Thêm Ca Ngoài</h3>
+                            </div>
+                            <form id="formAddCaNgoai" class="add-outside-form">
+                                <div class="form-group">
+                                    <label>Tên điểm bán:</label>
+                                    <input type="text" id="inputNgoaiName" placeholder="Quán Café A" required class="custom-input">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Thứ trực:</label>
+                                    <select id="selectNgoaiDay" class="custom-select">
+                                        <option value="Thứ 2">Thứ 2</option>
+                                        <option value="Thứ 3">Thứ 3</option>
+                                        <option value="Thứ 4">Thứ 4</option>
+                                        <option value="Thứ 5">Thứ 5</option>
+                                        <option value="Thứ 6">Thứ 6</option>
+                                        <option value="Thứ 7" selected>Thứ 7</option>
+                                        <option value="Chủ Nhật">Chủ Nhật</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Khung giờ mẫu:</label>
+                                    <select id="selectNgoaiPreset" class="custom-select">
+                                        <option value="custom">Tự chọn thời gian...</option>
+                                        <option value="7:00-9:00">Sáng (07:00 - 09:00)</option>
+                                        <option value="9:00-11:00">Trưa (09:00 - 11:00)</option>
+                                        <option value="11:00-13:00">Trưa (11:00 - 13:00)</option>
+                                        <option value="13:00-15:00">Chiều (13:00 - 15:00)</option>
+                                        <option value="15:00-17:00">Chiều (15:00 - 17:00)</option>
+                                        <option value="17:00-19:30" selected>Tối (17:00 - 19:30)</option>
+                                        <option value="17:30-20:00">Tối (17:30 - 20:00)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-row time-row">
+                                    <input type="text" id="inputNgoaiStart" value="17:00" placeholder="17:00" class="custom-input">
+                                    <span class="time-dash">-</span>
+                                    <input type="text" id="inputNgoaiEnd" value="19:30" placeholder="19:30" class="custom-input">
+                                </div>
+
+                                <div class="form-row quota-row">
+                                    <div class="form-group">
+                                        <label>Chính:</label>
+                                        <select id="selectNgoaiChinh" class="custom-select">
+                                            <option value="1">1</option>
+                                            <option value="2" selected>2</option>
+                                            <option value="3">3</option>
+                                            <option value="4">4</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Dự phòng:</label>
+                                        <select id="selectNgoaiDP" class="custom-select">
+                                            <option value="0">0</option>
+                                            <option value="1" selected>1</option>
+                                            <option value="2">2</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn-add-green">
+                                    <i class="fa-solid fa-plus"></i> Thêm vào danh sách
+                                </button>
+                            </form>
                         </div>
-                        <div class="shift-demand-list" id="shiftDemandList">
-                            <!-- Populated dynamically -->
+
+                        <!-- Right Panel: Danh sách Ca ngoài -->
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <h3>Danh sách Ca ngoài</h3>
+                            </div>
+                            <div class="table-responsive outside-table-box">
+                                <table class="data-table outside-table">
+                                    <thead>
+                                        <tr>
+                                            <th>STT</th>
+                                            <th>Tên Điểm Bán</th>
+                                            <th>Thứ</th>
+                                            <th>Bắt Đầu</th>
+                                            <th>Kết Thúc</th>
+                                            <th>Chính</th>
+                                            <th>DP</th>
+                                            <th>Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="caNgoaiTableBody">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+                                <button class="btn-danger-red" id="btnClearAllCaNgoai">
+                                    <i class="fa-solid fa-trash-can"></i> Xóa tất cả
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB 3: THỐNG KÊ & PHÂN TÍCH -->
+            <!-- TAB 4: THỐNG KÊ & HEATMAP -->
             <section id="tab-analytics" class="tab-content">
                 <!-- KPI Cards -->
                 <div class="kpi-grid" id="kpiGrid">
@@ -203,7 +320,7 @@
                         <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
                         <div class="kpi-data">
                             <h3 id="kpiTotalMembers">50</h3>
-                            <p>Tổng Nhân Sự Tham Gia</p>
+                            <p>Tổng Nhân Sự Khảo Sát</p>
                         </div>
                     </div>
                     <div class="kpi-card">
@@ -216,39 +333,47 @@
                     <div class="kpi-card">
                         <div class="kpi-icon purple"><i class="fa-solid fa-scale-balanced"></i></div>
                         <div class="kpi-data">
-                            <h3 id="kpiAvgShifts">3.2</h3>
+                            <h3 id="kpiAvgShifts">3.9</h3>
                             <p>Ca Trung Bình / Người</p>
                         </div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-icon amber"><i class="fa-solid fa-shield-check"></i></div>
                         <div class="kpi-data">
-                            <h3 id="kpiFairness">96.5%</h3>
+                            <h3 id="kpiFairness">97.1%</h3>
                             <p>Chỉ Số Công Bằng HR</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Charts Row -->
-                <div class="charts-row">
-                    <div class="glass-card chart-container">
-                        <div class="card-header">
-                            <h3><i class="fa-solid fa-chart-column"></i> Phân Bổ Ca Theo Ban Chuyên Môn</h3>
+                <!-- Heatmap Thời Gian Rảnh -->
+                <div class="glass-card heatmap-card">
+                    <div class="card-header heatmap-header">
+                        <div>
+                            <h3><i class="fa-solid fa-fire"></i> Heatmap Mật Độ Thời Gian Rảnh Của Nhân Sự (7 Ngày × 5 Khung Giờ)</h3>
+                            <p>Biểu đồ trực quan hóa số lượng thành viên rảnh trong từng khung giờ để bố trí ca tối ưu</p>
                         </div>
-                        <canvas id="deptChart"></canvas>
+                        <div class="heatmap-legend">
+                            <span>Ít người rảnh</span>
+                            <div class="legend-scale">
+                                <span class="heat-box lvl-0">0</span>
+                                <span class="heat-box lvl-1">&lt;10</span>
+                                <span class="heat-box lvl-2">&lt;20</span>
+                                <span class="heat-box lvl-3">&lt;30</span>
+                                <span class="heat-box lvl-4">&ge;30</span>
+                            </div>
+                            <span>Rất đông người rảnh</span>
+                        </div>
                     </div>
-                    <div class="glass-card chart-container">
-                        <div class="card-header">
-                            <h3><i class="fa-solid fa-chart-pie"></i> Cơ Cấu Nhân Sự Theo Đối Tượng</h3>
-                        </div>
-                        <canvas id="jobChart"></canvas>
+                    <div class="heatmap-table-container" id="heatmapContainer">
+                        <!-- Populated dynamically -->
                     </div>
                 </div>
 
                 <!-- Member Table -->
                 <div class="glass-card table-card">
                     <div class="card-header">
-                        <h3><i class="fa-solid fa-address-book"></i> Bảng Tổng Hợp Công Việc Của 50 Thành Viên</h3>
+                        <h3><i class="fa-solid fa-address-book"></i> Bảng Thống Kê Chi Tiết Khối Lượng Trực Của 50 Thành Viên</h3>
                     </div>
                     <div class="table-responsive">
                         <table class="data-table" id="memberTable">
@@ -275,7 +400,7 @@
                 </div>
             </section>
 
-            <!-- TAB 4: KIỂM TRA TÍNH HỢP LỆ (AUDIT) -->
+            <!-- TAB 5: KIỂM TRA TÍNH HỢP LỆ (AUDIT) -->
             <section id="tab-audit" class="tab-content">
                 <div class="glass-card">
                     <div class="card-header">
@@ -297,62 +422,87 @@
                 </div>
             </section>
 
-            <!-- TAB 5: QUẢN LÝ CA VẮNG & ĐỘI ỨNG BIẾN -->
+            <!-- TAB 6: QUẢN LÝ CA VẮNG & ĐỘI ỨNG BIẾN -->
             <section id="tab-contingency" class="tab-content">
                 <div class="grid-2-col">
-                    <!-- Live Attendance Simulator -->
+                    <!-- Live Attendance & Incident Workflow -->
                     <div class="glass-card">
                         <div class="card-header">
-                            <h3><i class="fa-solid fa-user-check"></i> Điểm Danh & Xử Lý Trạng Thái Ca Trực</h3>
-                            <p>Quy trình giám sát có mặt, đi trễ, xin nghỉ & vắng đột xuất</p>
+                            <h3><i class="fa-solid fa-user-check"></i> Quy Trình Quản Lý Ca Vắng, Đi Trễ & Ghi Nhận Sự Cố</h3>
+                            <p>Ghi nhận trạng thái điểm danh và kích hoạt tức thì nhân sự dự phòng thay thế</p>
                         </div>
                         <div class="status-handling-box">
                             <div class="status-pill status-present">
-                                <i class="fa-solid fa-check"></i> Có Mặt Đúng Giờ (QR/Ký tên)
+                                <i class="fa-solid fa-check"></i> Có Mặt Đúng Giờ
                             </div>
                             <div class="status-pill status-late">
-                                <i class="fa-solid fa-clock-rotate-left"></i> Đi Trễ (&lt;15p nhắc nhở; &gt;15p lập biên bản)
+                                <i class="fa-solid fa-clock-rotate-left"></i> Đi Trễ
                             </div>
                             <div class="status-pill status-leave">
-                                <i class="fa-solid fa-calendar-xmark"></i> Xin Nghỉ Trước (&gt;24h đổi ca)
+                                <i class="fa-solid fa-calendar-xmark"></i> Xin Nghỉ Trước
                             </div>
                             <div class="status-pill status-emergency">
-                                <i class="fa-solid fa-triangle-exclamation"></i> Vắng Đột Xuất (Gọi Đội ứng biến trong 15p)
+                                <i class="fa-solid fa-triangle-exclamation"></i> Vắng Đột Xuất
                             </div>
                         </div>
 
-                        <!-- Manual swap / replacement tool -->
-                        <div class="swap-tool">
-                            <h4><i class="fa-solid fa-arrows-rotate"></i> Hoán Đổi / Bố Trí Nhân Sự Thay Thế</h4>
+                        <!-- Incident Logger & Replacement Tool -->
+                        <div class="incident-form-box">
+                            <h4><i class="fa-solid fa-bolt"></i> Điều Phối & Bố Trí Nhân Sự Thay Thế</h4>
+                            
                             <div class="form-group">
-                                <label>Chọn ca cần thay thế:</label>
-                                <select id="swapShiftSelect" class="custom-select"></select>
+                                <label>1. Chọn ca trực phát sinh sự cố:</label>
+                                <select id="incidentShiftSelect" class="custom-select"></select>
                             </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>2. Thành viên vắng / đi trễ:</label>
+                                    <select id="incidentAbsentSelect" class="custom-select"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>3. Trạng thái sự cố:</label>
+                                    <select id="incidentStatusSelect" class="custom-select">
+                                        <option value="Vắng đột xuất">🚨 Vắng đột xuất (Khẩn cấp)</option>
+                                        <option value="Xin nghỉ trước">📝 Xin nghỉ trước (&gt;24h)</option>
+                                        <option value="Đi trễ">⏰ Đi trễ (&gt;15 phút)</option>
+                                        <option value="Có mặt">✅ Đổi ca theo thỏa thuận</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <div class="form-group">
-                                <label>Chọn nhân sự dự phòng:</label>
-                                <select id="swapMemberSelect" class="custom-select"></select>
+                                <label>4. Gợi ý nhân sự dự phòng (Chỉ hiển thị người RẢNH vào khung giờ này):</label>
+                                <select id="incidentReplacementSelect" class="custom-select"></select>
+                                <small id="replacementHint" style="color:#60A5FA; margin-top:4px;">Đang tải danh sách nhân sự rảnh...</small>
                             </div>
-                            <button class="btn-primary" id="btnValidateSwap">
-                                <i class="fa-solid fa-shield-check"></i> Kiểm Tra Lịch Rảnh & Phê Duyệt Thay Ca
+
+                            <div class="form-group">
+                                <label>Ghi chú sự cố:</label>
+                                <input type="text" id="incidentNote" placeholder="Lý do bận, thỏa thuận hỗ trợ..." class="custom-input">
+                            </div>
+
+                            <button class="btn-primary" id="btnSubmitIncident">
+                                <i class="fa-solid fa-user-plus"></i> Xác Nhận Thay Ca & Cập Nhật Hệ Thống
                             </button>
-                            <div id="swapResultMsg" class="swap-msg"></div>
+                            <div id="incidentResultMsg" class="swap-msg"></div>
                         </div>
                     </div>
 
-                    <!-- Contingency Matrix List -->
+                    <!-- Incident Logs & Backup Pool List -->
                     <div class="glass-card">
                         <div class="card-header">
-                            <h3><i class="fa-solid fa-headset"></i> Ma Trận Nhân Sự Dự Phòng Sẵn Sàng Ứng Biến</h3>
-                            <p>Danh sách thành viên rảnh kèm số điện thoại để liên hệ tức thì</p>
+                            <h3><i class="fa-solid fa-list-check"></i> Nhật Ký Xử Lý Ca Vắng & Ma Trận Dự Phòng</h3>
+                            <p>Lịch sử các lần điều phối nhân sự và danh bạ dự phòng trực ca</p>
                         </div>
-                        <div class="contingency-list" id="contingencyList">
+                        <div class="incident-logs-container" id="incidentLogsList">
                             <!-- Populated dynamically -->
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB 6: QUY TRÌNH HR & RỦI RO (NHIỆM VỤ 2) -->
+            <!-- TAB 7: QUY TRÌNH HR & RỦI RO (NHIỆM VỤ 2) -->
             <section id="tab-protocols" class="tab-content">
                 <div class="glass-card">
                     <div class="protocols-nav" id="protocolsNav">
@@ -371,7 +521,88 @@
         </main>
     </div>
 
-    <!-- Modals & Scripts -->
+    <!-- MODAL 1: Chỉnh Sửa Chi Tiết Ca Trực & Trưởng Ca -->
+    <div class="modal-backdrop" id="shiftEditModal">
+        <div class="modal-box glass-card">
+            <div class="modal-header">
+                <h3 id="modalShiftTitle"><i class="fa-solid fa-pen-to-square"></i> Chi Tiết & Chỉnh Sửa Ca Trực</h3>
+                <button class="modal-close" id="btnCloseShiftModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalShiftBody">
+                <!-- Content injected dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="btnCancelShiftEdit">Đóng</button>
+                <button class="btn-primary" id="btnSaveShiftEdit">Lưu Thay Đổi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Nạp Dữ Liệu Đầu Vào (File Upload / Google Sheet URL) -->
+    <div class="modal-backdrop" id="uploadDataModal">
+        <div class="modal-box glass-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-cloud-arrow-up"></i> Nạp Dữ Liệu Lịch Rảnh Thành Viên</h3>
+                <button class="modal-close" id="btnCloseUploadModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="upload-options">
+                    <!-- Option 1: Google Sheets URL -->
+                    <div class="upload-opt-card">
+                        <h4><i class="fa-brands fa-google-drive"></i> Cách 1: Nhập Link Google Sheet</h4>
+                        <p>Dán link Google Sheet tổng hợp câu trả lời khảo sát (chế độ chia sẻ bất kỳ ai có link đều xem được):</p>
+                        <div class="form-group" style="margin-top:10px;">
+                            <input type="text" id="inputGoogleSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." class="custom-input">
+                        </div>
+                        <button class="btn-primary" id="btnSyncGoogleSheet" style="margin-top:10px;">
+                            <i class="fa-solid fa-arrows-rotate"></i> Đồng Bộ Dữ Liệu Từ Google Sheet
+                        </button>
+                    </div>
+
+                    <!-- Option 2: Upload Excel/CSV File -->
+                    <div class="upload-opt-card" style="margin-top:16px;">
+                        <h4><i class="fa-solid fa-file-arrow-up"></i> Cách 2: Tải Lên Tệp Excel / CSV</h4>
+                        <p>Chọn file Excel (.xlsx) hoặc CSV từ máy tính của bạn:</p>
+                        <input type="file" id="inputFileUpload" accept=".xlsx, .xls, .csv" class="custom-file-input" style="margin-top:10px;">
+                        <button class="btn-primary" id="btnUploadFile" style="margin-top:10px;">
+                            <i class="fa-solid fa-upload"></i> Nạp File Dữ Liệu
+                        </button>
+                    </div>
+                </div>
+                <div id="uploadStatusMsg" class="swap-msg" style="margin-top:14px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Xem Trước Báo Cáo (Preview Mode) & Đồng Bộ Google Sheets -->
+    <div class="modal-backdrop" id="previewModal">
+        <div class="modal-box glass-card modal-xl">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-table-cells"></i> Xem Trước Toàn Bộ Báo Cáo Lịch Trực (Preview 6 Sheets)</h3>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <button class="btn-copy-gsheets" id="btnCopyForGSheets">
+                        <i class="fa-solid fa-copy"></i> Sao Chép Bảng Cho Google Sheets
+                    </button>
+                    <button class="modal-close" id="btnClosePreviewModal">&times;</button>
+                </div>
+            </div>
+            <div class="preview-tabs-nav" id="previewTabsNav">
+                <button class="p-tab-btn active" data-sheet="tong_ca_truc">Tổng ca trực</button>
+                <button class="p-tab-btn" data-sheet="ca_trong">ca trong</button>
+                <button class="p-tab-btn" data-sheet="ca_ngoai">ca ngoài</button>
+                <button class="p-tab-btn" data-sheet="thong_ke">thống kê</button>
+                <button class="p-tab-btn" data-sheet="kiem_tra_ca">kiểm tra ca</button>
+                <button class="p-tab-btn" data-sheet="ca_vang">ca vắng</button>
+            </div>
+            <div class="modal-body preview-modal-body">
+                <div class="table-responsive preview-table-wrap" id="previewTableWrap">
+                    <!-- Table rendered dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
     <script src="/static/js/app.js"></script>
 </body>
 </html>

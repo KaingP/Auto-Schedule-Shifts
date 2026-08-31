@@ -3,19 +3,14 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-# Design Palette (Professional HR & F&B Theme)
-PRIMARY_COLOR = "1E3A8A"      # Deep Blue Header
-ACCENT_COLOR = "3B82F6"       # Bright Blue
-SUCCESS_COLOR = "10B981"      # Emerald Green
-WARNING_COLOR = "F59E0B"      # Amber Orange
-DANGER_COLOR = "EF4444"       # Rose Red
-SECONDARY_BG = "F3F4F6"       # Light Slate Gray
+# Design Palette
+PRIMARY_COLOR = "1E3A8A"
+ACCENT_COLOR = "3B82F6"
+SUCCESS_COLOR = "10B981"
+WARNING_COLOR = "F59E0B"
+DANGER_COLOR = "EF4444"
 WHITE = "FFFFFF"
-PHONG_BG = "EFF6FF"           # Soft Light Blue
-NGOAI_BG = "FEF3C7"           # Soft Light Amber
-HEADER_BG = "1F2937"          # Dark Charcoal
 
-# Styles
 FONT_TITLE = Font(name="Segoe UI", size=15, bold=True, color="1E3A8A")
 FONT_SUBTITLE = Font(name="Segoe UI", size=10, italic=True, color="4B5563")
 FONT_HEADER = Font(name="Segoe UI", size=11, bold=True, color="FFFFFF")
@@ -53,13 +48,12 @@ ALIGN_CENTER = Alignment(horizontal='center', vertical='center', wrap_text=True)
 ALIGN_LEFT = Alignment(horizontal='left', vertical='center', wrap_text=True)
 ALIGN_RIGHT = Alignment(horizontal='right', vertical='center')
 
-def autofit_columns(ws, max_len_cap=50):
+def autofit_columns(ws, max_len_cap=55):
     for col in ws.columns:
         max_len = 0
         col_letter = get_column_letter(col[0].column)
         for cell in col:
             if cell.value:
-                # Calculate display length
                 val_str = str(cell.value)
                 lines = val_str.split('\n')
                 line_len = max(len(l) for l in lines)
@@ -67,10 +61,8 @@ def autofit_columns(ws, max_len_cap=50):
         ws.column_dimensions[col_letter].width = min(max(max_len + 4, 12), max_len_cap)
 
 def export_schedule_to_excel(schedule_result, file_path="reports/Lich_Truc_Toi_Uu_Hung_Vuong_Concert.xlsx"):
-    """Export schedule result to 6 beautifully styled Excel sheets."""
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
     wb = openpyxl.Workbook()
-    # Remove default sheet
     wb.remove(wb.active)
 
     assigned_shifts = schedule_result.get('assigned_shifts', [])
@@ -78,7 +70,6 @@ def export_schedule_to_excel(schedule_result, file_path="reports/Lich_Truc_Toi_U
     audit = schedule_result.get('audit_results', {})
     contingency = schedule_result.get('contingency_matrix', [])
 
-    # Create sheets in requested order
     create_sheet_tong_ca_truc(wb, assigned_shifts)
     create_sheet_ca_trong(wb, [s for s in assigned_shifts if s['type'] == 'Phong'])
     create_sheet_ca_ngoai(wb, [s for s in assigned_shifts if s['type'] == 'Ngoai'])
@@ -96,7 +87,6 @@ def create_sheet_tong_ca_truc(wb, assigned_shifts):
     ws = wb.create_sheet(title="Tổng ca trực")
     ws.views.sheetView[0].showGridLines = True
 
-    # Title
     ws.merge_cells("A1:K1")
     ws["A1"] = "HÙNG VƯƠNG CONCERT - PROJECT F&B | TỔNG HỢP TOÀN BỘ LỊCH TRỰC TUẦN"
     ws["A1"].font = Font(name="Segoe UI", size=16, bold=True, color="1E3A8A")
@@ -111,7 +101,7 @@ def create_sheet_tong_ca_truc(wb, assigned_shifts):
 
     headers = [
         "Mã Ca", "Kênh / Loại", "Thứ", "Ngày", "Khung Giờ", 
-        "Địa Điểm", "Yêu Cầu", "Đã Gán", "Trưởng Ca", "Danh Sách Nhân Sự Trực Ca", "Tình Trạng"
+        "Địa Điểm", "Yêu Cầu (Chính/DP)", "Đã Gán", "Trưởng Ca", "Danh Sách Nhân Sự (Chính & Dự Phòng)", "Tình Trạng"
     ]
     
     ws.row_dimensions[4].height = 28
@@ -124,11 +114,24 @@ def create_sheet_tong_ca_truc(wb, assigned_shifts):
 
     row_idx = 5
     for s in assigned_shifts:
-        ws.row_dimensions[row_idx].height = 26
-        names = ", ".join([f"{m['name']} ({m['department'][:3]})" for m in s['assigned_members']])
-        status = "Đủ người" if s['is_filled'] else "Thiếu người"
+        ws.row_dimensions[row_idx].height = 32
         
+        chinh_list = [f"{m['name']} ({m['department'][:3]})" for m in s['assigned_members'] if m.get('role') == 'Chính']
+        dp_list = [f"{m['name']} ({m['department'][:3]})" for m in s['assigned_members'] if m.get('role') == 'Dự phòng']
+        
+        member_parts = []
+        if chinh_list:
+            member_parts.append(f"[Chính]: {', '.join(chinh_list)}")
+        if dp_list:
+            member_parts.append(f"[DP]: {', '.join(dp_list)}")
+            
+        names = "\n".join(member_parts)
+        status = "Đủ người" if s['is_filled'] else "Thiếu người"
         fill = FILL_HIGHLIGHT_PHONG if s['type'] == 'Phong' else FILL_HIGHLIGHT_NGOAI
+        
+        chinh_req = s.get('chinh_count', s.get('required_count', 3))
+        dp_req = s.get('dp_count', 1)
+        req_str = f"{chinh_req} Chính + {dp_req} DP"
         
         values = [
             s['shift_id'],
@@ -137,7 +140,7 @@ def create_sheet_tong_ca_truc(wb, assigned_shifts):
             s['date'],
             s['slot'],
             s['location'],
-            s['required_count'],
+            req_str,
             s['assigned_count'],
             s['shift_leader'] or '-',
             names,
@@ -170,7 +173,7 @@ def create_sheet_ca_trong(wb, phong_shifts):
     ws.row_dimensions[1].height = 32
 
     headers = [
-        "Mã Ca", "Thứ", "Ngày", "Khung Giờ", "Định Mức", "Thực Trực", "Trưởng Ca Phụ Trách", "Thành Viên Phân Bổ (Kèm Ban & SĐT)", "Ghi Chú Vận Hành"
+        "Mã Ca", "Thứ", "Ngày", "Khung Giờ", "Định Mức (Chính/DP)", "Thực Trực", "Trưởng Ca Phụ Trách", "Nhân Sự Phân Bổ (Phân Rõ Chính & DP)", "Ghi Chú Vận Hành"
     ]
     
     ws.row_dimensions[3].height = 26
@@ -183,19 +186,29 @@ def create_sheet_ca_trong(wb, phong_shifts):
 
     row_idx = 4
     for s in phong_shifts:
-        ws.row_dimensions[row_idx].height = 30
-        member_details = []
+        ws.row_dimensions[row_idx].height = 36
+        
+        chinh_lines = []
+        dp_lines = []
         for m in s['assigned_members']:
-            star = " ★" if m.get('is_committed') else ""
-            member_details.append(f"{m['name']} ({m['department']} - {m['phone']}){star}")
-        member_str = "\n".join(member_details)
+            line = f"{m['name']} ({m['department']} - SĐT: {m['phone']})"
+            if m.get('role') == 'Chính':
+                chinh_lines.append(f"• [Trực chính]: {line}")
+            else:
+                dp_lines.append(f"• [Dự phòng]: {line}")
+                
+        member_str = "\n".join(chinh_lines + dp_lines)
+
+        chinh_req = s.get('chinh_count', 3)
+        dp_req = s.get('dp_count', 1)
+        req_str = f"{chinh_req} Chính + {dp_req} DP"
 
         values = [
             s['shift_id'],
             s['day'],
             s['date'],
             s['slot'],
-            s['required_count'],
+            req_str,
             s['assigned_count'],
             s['shift_leader'] or '-',
             member_str,
@@ -228,7 +241,7 @@ def create_sheet_ca_ngoai(wb, ngoai_shifts):
     ws.row_dimensions[1].height = 32
 
     headers = [
-        "Mã Ca", "Thứ", "Ngày", "Khung Giờ", "Địa Điểm Bán Ngoài", "Yêu Cầu", "Đã Phân", "Trưởng Điểm Ngoài", "Danh Sách Nhân Sự Phân Bổ (SĐT & Xe)"
+        "Mã Ca", "Thứ", "Ngày", "Khung Giờ", "Địa Điểm Bán Ngoài", "Định Mức (Chính/DP)", "Đã Phân", "Trưởng Điểm Ngoài", "Danh Sách Nhân Sự (SĐT & Phương Tiện)"
     ]
     
     ws.row_dimensions[3].height = 26
@@ -241,12 +254,23 @@ def create_sheet_ca_ngoai(wb, ngoai_shifts):
 
     row_idx = 4
     for s in ngoai_shifts:
-        ws.row_dimensions[row_idx].height = 30
-        member_details = []
+        ws.row_dimensions[row_idx].height = 36
+        
+        chinh_lines = []
+        dp_lines = []
         for m in s['assigned_members']:
             veh = f"[{m['vehicle']}]" if m.get('vehicle') else ""
-            member_details.append(f"{m['name']} - {m['department']} (SĐT: {m['phone']}) {veh}")
-        member_str = "\n".join(member_details)
+            line = f"{m['name']} - {m['department']} (SĐT: {m['phone']}) {veh}"
+            if m.get('role') == 'Chính':
+                chinh_lines.append(f"• [Trực chính]: {line}")
+            else:
+                dp_lines.append(f"• [Dự phòng]: {line}")
+                
+        member_str = "\n".join(chinh_lines + dp_lines)
+
+        chinh_req = s.get('chinh_count', 2)
+        dp_req = s.get('dp_count', 1)
+        req_str = f"{chinh_req} Chính + {dp_req} DP"
 
         values = [
             s['shift_id'],
@@ -254,7 +278,7 @@ def create_sheet_ca_ngoai(wb, ngoai_shifts):
             s['date'],
             s['slot'],
             s['location'],
-            s['required_count'],
+            req_str,
             s['assigned_count'],
             s['shift_leader'] or '-',
             member_str
@@ -331,7 +355,6 @@ def create_sheet_thong_ke(wb, member_stats, assigned_shifts):
 
         row_idx += 1
 
-    # Add Summary Dashboard at bottom
     row_idx += 2
     ws.cell(row=row_idx, column=1, value="BẢNG TỔNG HỢP THEO BAN CHUYÊN MÔN").font = FONT_SECTION
     row_idx += 1
@@ -378,7 +401,6 @@ def create_sheet_kiem_tra_ca(wb, audit, assigned_shifts, member_stats):
     ws["A1"].alignment = ALIGN_CENTER
     ws.row_dimensions[1].height = 32
 
-    # Executive Summary Card
     ws.merge_cells("A3:D3")
     ws["A3"] = "CHỈ SỐ THẨM ĐỊNH QUAN TRỌNG"
     ws["A3"].font = FONT_SECTION
@@ -411,13 +433,12 @@ def create_sheet_kiem_tra_ca(wb, audit, assigned_shifts, member_stats):
             ws.cell(row=ri, column=ci).border = BORDER_THIN
             ws.cell(row=ri, column=ci).fill = FILL_SUCCESS_LIGHT
 
-    # Detailed Shift Filling Validation
     row_idx = 12
     ws.merge_cells(f"A{row_idx}:H{row_idx}")
     ws.cell(row=row_idx, column=1, value="CHI TIẾT ĐỘ PHỦ TỪNG KHUNG GIỜ (COVERAGE CHECK)").font = FONT_SECTION
     row_idx += 1
 
-    cov_headers = ["Mã Ca", "Kênh", "Thứ", "Khung Giờ", "Yêu Cầu", "Đã Gán", "Độ Phủ (%)", "Kết Luận"]
+    cov_headers = ["Mã Ca", "Kênh", "Thứ", "Khung Giờ", "Yêu Cầu (Chính+DP)", "Đã Gán", "Độ Phủ (%)", "Kết Luận"]
     for ci, h in enumerate(cov_headers, 1):
         c = ws.cell(row=row_idx, column=ci, value=h)
         c.font = FONT_HEADER
@@ -457,7 +478,6 @@ def create_sheet_ca_vang(wb, assigned_shifts, contingency):
     ws["A1"].alignment = ALIGN_CENTER
     ws.row_dimensions[1].height = 32
 
-    # Instructions box
     ws.merge_cells("A2:J2")
     ws["A2"] = "Hướng dẫn: Khi có thành viên vắng đột xuất hoặc xin nghỉ, Trưởng ca tra cứu mã ca bên dưới và liên hệ ngay các nhân sự dự phòng theo thứ tự ưu tiên."
     ws["A2"].font = FONT_SMALL
@@ -466,7 +486,7 @@ def create_sheet_ca_vang(wb, assigned_shifts, contingency):
 
     headers = [
         "Mã Ca", "Kênh Trực", "Thứ", "Khung Giờ", "Địa Điểm", 
-        "Nhân Sự Chính Thức", "Dự Phòng Ưu Tiên 1 (Đội Ứng Biến)", "Dự Phòng Ưu Tiên 2", "Dự Phòng Ưu Tiên 3", "Ghi Chú Vắng / Thay Ca"
+        "Nhân Sự Chính Thức (Chính / DP)", "Dự Phòng Ưu Tiên 1 (Đội Ứng Biến)", "Dự Phòng Ưu Tiên 2", "Dự Phòng Ưu Tiên 3", "Ghi Chú Vắng / Thay Ca"
     ]
     
     ws.row_dimensions[4].height = 28

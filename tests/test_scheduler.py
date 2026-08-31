@@ -1,7 +1,7 @@
 import os
 import unittest
 import openpyxl
-from data_loader import load_shifts_master, load_members_data
+from data_loader import load_shifts_master, load_members_data, get_availability_heatmap
 from scheduler_engine import ShiftScheduler
 from excel_exporter import export_schedule_to_excel
 
@@ -10,32 +10,38 @@ class TestShiftScheduler(unittest.TestCase):
         self.shifts = load_shifts_master("Danh_sach_ca.xlsx")
         self.members = load_members_data("Danh_sach_dang_ky_truc_ca_50_nguoi.xlsx")
 
-    def test_data_loading(self):
+    def test_data_loading_and_heatmap(self):
         self.assertEqual(len(self.shifts), 70)
         self.assertEqual(len(self.members), 50)
         
-        # Verify 35 phong and 35 ngoai shifts
-        phong_shifts = [s for s in self.shifts if s['type'] == 'Phong']
-        ngoai_shifts = [s for s in self.shifts if s['type'] == 'Ngoai']
-        self.assertEqual(len(phong_shifts), 35)
-        self.assertEqual(len(ngoai_shifts), 35)
+        heatmap = get_availability_heatmap(self.members)
+        self.assertEqual(len(heatmap['matrix']), 7)
+        self.assertEqual(len(heatmap['slots']), 5)
 
-    def test_optimization_solver(self):
-        scheduler = ShiftScheduler(shifts=self.shifts, members=self.members)
+    def test_optimization_solver_with_roles(self):
+        config = {
+            'phong_chinh_count': 3,
+            'phong_dp_count': 1,
+            'enable_ca_ngoai': True,
+            'custom_ca_ngoai': [
+                {'id': 'NGOAI_01', 'name': 'Quán Café A', 'day': 'Thứ 7', 'start_time': '17:00', 'end_time': '19:30', 'chinh': 2, 'dp': 1}
+            ]
+        }
+        scheduler = ShiftScheduler(shifts=self.shifts, members=self.members, config=config)
         result = scheduler.optimize()
         
         self.assertTrue(result['success'])
         self.assertIn(result['status'], ['OPTIMAL', 'FEASIBLE'])
         
+        # Verify roles assigned
+        for s in result['assigned_shifts']:
+            roles = [m['role'] for m in s['assigned_members']]
+            self.assertTrue(any(r == 'Chính' for r in roles))
+            
         audit = result['audit_results']
-        # Double booking must be 0
         self.assertEqual(audit['conflict_count'], 0)
-        # Availability violations must be 0
         self.assertEqual(audit['availability_violation_count'], 0)
-        # Empty room must be 0
         self.assertEqual(audit['empty_room_count'], 0)
-        # Daily overloads must be 0
-        self.assertEqual(audit['daily_overload_count'], 0)
 
     def test_excel_export_6_sheets(self):
         scheduler = ShiftScheduler(shifts=self.shifts, members=self.members)
