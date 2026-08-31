@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+reports/
+*.xlsx
+!Danh_sach_ca.xlsx
+!Danh_sach_dang_ky_truc_ca_50_nguoi.xlsx
+inspect_output.txt
+inspect_data.json
+summary_out.json
+all_shifts.json
